@@ -1,19 +1,100 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4;
+  --fg: #1c1c1a;
+  --muted: #6b6b66;
+  --surface: #ffffff;
+  --border: #d9d9d4;
+  --accent: #2b59c3;
+  --danger: #c0392b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --fg: #ececea;
+    --muted: #9a9a94;
+    --surface: #222220;
+    --border: #3a3a37;
+    --accent: #6d93f0;
+    --danger: #e0685b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+label { color: var(--muted); }
+
+input, button {
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+input { width: 12rem; }
+
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: default; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#join { background: var(--accent); border-color: var(--accent); color: #fff; }
+.danger { color: var(--danger); }
+.danger:hover { border-color: var(--danger); }
+
+#status {
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
 #videos {
-    display: flex;
-    justify-content: space-around;
-    margin-top: 20px;
-  }
-  
-  video {
-    width: 45%;
-    border: 1px solid black;
-    background-color: black;
-  }
-  
-  button {
-    display: block;
-    margin: 20px auto;
-    padding: 10px 20px;
-    font-size: 16px;
-  }
-  
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+figure { margin: 0; }
+
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #000;
+  border-radius: 12px;
+}
+
+#localVideo { transform: scaleX(-1); }
+
+figcaption {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

@@ -1,15 +1,19 @@
 {
   "name": "local-video-call",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Peer-to-peer video calling over WebRTC with a tiny WebSocket signaling server.",
+  "main": "server/signalingServer.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server/signalingServer.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "ws": "^8.18.0"
-  }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
 }
