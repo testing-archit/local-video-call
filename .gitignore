@@ -1,4 +1,6 @@
-node_modules/
+/videocall
+/dist/
+*.test
+*.out
 .DS_Store
-*.log
 .env

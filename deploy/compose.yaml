@@ -1,0 +1,32 @@
+# Production stack on tiffin-relay, in /srv/videocall. Caddy (in the mp098 stack) serves
+# https://call.architgupta.tech and proxies to this container over the shared network.
+# Media goes straight to port 50000 (UDP, with TCP as a fallback), so that port must be open
+# in the firewall. Watchtower pulls new images pushed by CI and restarts the container.
+name: videocall
+
+services:
+  videocall:
+    image: ghcr.io/testing-archit/local-video-call:latest
+    mem_limit: 256m
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP:?set PUBLIC_IP in .env}
+      RTC_PORT: "50000"
+      MAX_PEERS: ${MAX_PEERS:-10}
+      MAX_ROOMS: ${MAX_ROOMS:-50}
+    ports:
+      - "127.0.0.1:8090:8080"   # for ssh tunnels; Caddy uses the network alias below
+      - "50000:50000/udp"
+      - "50000:50000/tcp"
+    networks:
+      default:
+        aliases: [videocall]
+    restart: unless-stopped
+    labels: ["com.centurylinklabs.watchtower.enable=true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  default:
+    name: mp098_default
+    external: true
