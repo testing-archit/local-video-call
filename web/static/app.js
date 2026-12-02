@@ -48,6 +48,23 @@ const storage = {
 const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 const VIDEO = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
 
+// Turns a getUserMedia failure into something a person can act on.
+function mediaError(err, what) {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    return `${what} needs a secure page. Open this site over https:// (or on localhost).`;
+  }
+  switch (err?.name) {
+    case 'NotAllowedError':
+      return `${what} is blocked. Allow it in the browser's site settings (on iPhone: Settings › Safari › Camera/Microphone), then reload.`;
+    case 'NotFoundError':
+      return `No ${what.toLowerCase()} found on this device.`;
+    case 'NotReadableError':
+      return `${what} is in use by another app. Close it and try again.`;
+    default:
+      return `${what} unavailable${err?.message ? `: ${err.message}` : ''}.`;
+  }
+}
+
 async function getTrack(kind) {
   const stream = await navigator.mediaDevices.getUserMedia(kind === 'audio' ? { audio: AUDIO } : { video: VIDEO });
   return stream.getTracks()[0];
@@ -55,9 +72,7 @@ async function getTrack(kind) {
 
 async function startLocalMedia() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    ui.lobbyStatus.textContent = window.isSecureContext
-      ? 'This browser cannot use a camera or microphone.'
-      : 'Camera access needs a secure page. Open this site over https:// or on localhost.';
+    ui.lobbyStatus.textContent = mediaError(null, 'Camera and microphone access');
     state.micOn = state.camOn = false;
     renderLocalControls();
     return;
@@ -66,11 +81,12 @@ async function startLocalMedia() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: VIDEO });
     state.mic = stream.getAudioTracks()[0] || null;
     state.cam = stream.getVideoTracks()[0] || null;
-  } catch {
+  } catch (err) {
     // Fall back to whatever works on its own.
-    state.mic = await getTrack('audio').catch(() => null);
-    state.cam = await getTrack('video').catch(() => null);
-    if (!state.mic && !state.cam) ui.lobbyStatus.textContent = 'No camera or microphone available. You can still join and watch.';
+    let lastErr = err;
+    state.mic = await getTrack('audio').catch((e) => { lastErr = e; return null; });
+    state.cam = await getTrack('video').catch((e) => { lastErr = e; return null; });
+    if (!state.mic && !state.cam) ui.lobbyStatus.textContent = `${mediaError(lastErr, 'Camera and microphone access')} You can still join and watch.`;
   }
   state.micOn = !!state.mic;
   state.camOn = !!state.cam;
@@ -87,7 +103,7 @@ function updateLocalStream() {
 
 async function setMic(on) {
   if (on && !state.mic) {
-    try { state.mic = await getTrack('audio'); } catch { toast('Microphone unavailable'); return; }
+    try { state.mic = await getTrack('audio'); } catch (err) { toast(mediaError(err, 'Microphone')); return; }
     await attach('mic', state.mic);
   }
   if (state.mic) state.mic.enabled = on;
@@ -100,7 +116,7 @@ async function setMic(on) {
 async function setCam(on) {
   if (on) {
     if (!state.cam) {
-      try { state.cam = await getTrack('video'); } catch { toast('Camera unavailable'); return; }
+      try { state.cam = await getTrack('video'); } catch (err) { toast(mediaError(err, 'Camera')); return; }
     }
   } else if (state.cam) {
     // Stop the track so the camera light goes off; the sender keeps its slot.
@@ -432,7 +448,7 @@ function toast(text) {
   ui.toast.textContent = text;
   ui.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2500);
+  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, Math.max(2500, text.length * 60));
 }
 
 function cleanRoom(value) {

@@ -68,7 +68,15 @@ go run ./cmd/videocall
 # open http://localhost:8080 in two or more tabs
 ```
 
-Browsers only allow camera access on `localhost` or over HTTPS. To test with a phone, use the deployed site or put the server behind an HTTPS proxy.
+Browsers only allow camera access on `localhost` or over HTTPS. To test from a phone on the same Wi-Fi (iPhones have no way around this), serve HTTPS with a self-signed certificate for your machine's IP:
+
+```bash
+IP=$(ipconfig getifaddr en0)   # macOS; on Linux: hostname -I | cut -d' ' -f1
+mkdir -p certs && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
+  -keyout certs/key.pem -out certs/cert.pem -subj "/CN=videocall-local" -addext "subjectAltName=IP:$IP"
+TLS_CERT=certs/cert.pem TLS_KEY=certs/key.pem go run ./cmd/videocall
+# on the phone: https://$IP:8080, then accept the certificate warning once
+```
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -78,6 +86,7 @@ Browsers only allow camera access on `localhost` or over HTTPS. To test with a p
 | `MAX_PEERS` | `10` | People per room |
 | `MAX_ROOMS` | `50` | Rooms at once |
 | `LOG_LEVEL` | `info` | `debug` for connection-state logs |
+| `TLS_CERT`, `TLS_KEY` | (none) | Serve HTTPS directly, for phones on your local network |
 
 ```bash
 go test -race ./...   # unit tests

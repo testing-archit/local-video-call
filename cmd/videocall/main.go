@@ -56,7 +56,15 @@ func main() {
 
 	go func() {
 		log.Info("listening", "addr", addr, "rtc_port", envInt("RTC_PORT", 50000), "public_ip", os.Getenv("PUBLIC_IP"))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		var err error
+		if cert, key := os.Getenv("TLS_CERT"), os.Getenv("TLS_KEY"); cert != "" && key != "" {
+			// Direct HTTPS, for using it on a local network without a reverse proxy:
+			// browsers only allow the camera on secure pages.
+			err = srv.ListenAndServeTLS(cert, key)
+		} else {
+			err = srv.ListenAndServe()
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("http server", "err", err)
 			stop()
 		}
